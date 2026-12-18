@@ -296,6 +296,20 @@
     </div>
   </div>
 
+  <!-- MODAL: Business Shop & Products -->
+  <div id="modal-shop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+    <div class="glass-panel flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-3xl p-5 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h2 id="shop-title" class="text-base font-extrabold text-white">Store</h2>
+          <p id="shop-credits" class="text-xs font-bold text-emerald-300">Wallet: $500</p>
+        </div>
+        <button id="close-shop" type="button" class="rounded-xl bg-slate-800 px-3 py-1 text-sm font-bold text-slate-300 hover:bg-slate-700">✕</button>
+      </div>
+      <div id="shop-items-list" class="custom-scroll flex flex-1 flex-col gap-2 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
   <!-- MODAL: Elevator Floor Selector -->
   <div id="modal-elevator" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
     <div class="glass-panel w-full max-w-sm overflow-hidden rounded-3xl p-5 shadow-2xl">
@@ -451,17 +465,17 @@
     renderer.toneMappingExposure = 1.18;
     renderer.outputEncoding = THREE.sRGBEncoding;
 
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b1224);
-    scene.fog = new THREE.FogExp2(0x161f38, 0.0028);
+    scene.fog = new THREE.FogExp2(0x161f38, 0.00145);
 
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.15, 750);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.15, 1600);
 
     // Cinematic Twilight Sky Dome Shader (deep indigo -> slate blue -> warm sunset horizon)
     function addSkyDome() {
-      const skyGeo = new THREE.SphereGeometry(580, 32, 20);
+      const skyGeo = new THREE.SphereGeometry(1250, 32, 20);
       const skyMat = new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
@@ -506,7 +520,7 @@
       for (let i = 0; i < sCount; i++) {
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI * 0.42;
-        const r = 520;
+        const r = 1120;
         sPos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
         sPos[i * 3 + 1] = Math.cos(phi) * r + 20;
         sPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
@@ -514,6 +528,14 @@
       starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
       const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 1.4, transparent: true, opacity: 0.72 }));
       scene.add(stars);
+
+      // Glowing dusk sun/horizon orb aligned with warm key light direction
+      const sunDisc = new THREE.Mesh(
+        new THREE.SphereGeometry(26, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffd2a6, fog: false })
+      );
+      sunDisc.position.set(280, 62, -415);
+      scene.add(sunDisc);
     }
     addSkyDome();
 
@@ -744,7 +766,7 @@
 
     // Base Ground with concrete grid PBR texture
     const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, color: 0x94a3b8, roughness: 0.88, metalness: 0.08 });
-    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), groundMat);
+    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), groundMat);
     groundMesh.rotation.x = -Math.PI / 2;
     groundMesh.receiveShadow = true;
     worldGroup.add(groundMesh);
@@ -757,13 +779,13 @@
       metalness: 0.22,
       envMapIntensity: 0.95
     });
-    const roadNS = new THREE.Mesh(new THREE.PlaneGeometry(18, 420), roadMat);
+    const roadNS = new THREE.Mesh(new THREE.PlaneGeometry(18, 1280), roadMat);
     roadNS.rotation.x = -Math.PI / 2;
     roadNS.position.y = 0.03;
     roadNS.receiveShadow = true;
     worldGroup.add(roadNS);
 
-    const roadEW = new THREE.Mesh(new THREE.PlaneGeometry(18, 420), roadMat);
+    const roadEW = new THREE.Mesh(new THREE.PlaneGeometry(18, 1280), roadMat);
     roadEW.rotation.x = -Math.PI / 2;
     roadEW.rotation.z = Math.PI / 2;
     roadEW.position.y = 0.035;
@@ -1568,6 +1590,13 @@
     pCollar.position.y = 1.66;
     playerGroup.add(pCollar);
 
+    const pEyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    [-0.1, 0.1].forEach((ex) => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), pEyeMat);
+      eye.position.set(ex, 1.94, 0.23);
+      playerGroup.add(eye);
+    });
+
     // Articulated Left & Right Arms (Shoulder Pivot -> Upper Arm -> Elbow Pivot -> Forearm & Hand)
     function createArticulatedArm(side) {
       const shoulder = new THREE.Group();
@@ -2074,96 +2103,115 @@
       });
     })();
 
-    // ZOO: BLOCKHAVEN WILDLIFE ZOO (x: 0, z: -100)
+    // ZOO: MASSIVE LIFE-LIKE WILDLIFE SANCTUARY (120 x 96, x: 0, z: -135)
     (function buildWildlifeZoo() {
-      const zx = 0, zz = -100;
-      const lawn = new THREE.Mesh(new THREE.BoxGeometry(68, 0.16, 54), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.9 }));
-      lawn.position.set(zx, 0.08, zz);
+      const zx = 0, zz = -135;
+      const lawn = new THREE.Mesh(
+        new THREE.BoxGeometry(120, 0.2, 96),
+        new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.92 })
+      );
+      lawn.position.set(zx, 0.1, zz);
       lawn.receiveShadow = true;
       scene.add(lawn);
 
-      const archMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
-      [-4.5, 4.5].forEach((px) => {
-        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6, 1.2), archMat);
-        pillar.position.set(zx + px, 3, zz + 25);
-        scene.add(pillar);
-      });
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.4, 0.8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-      sign.position.set(zx, 6.2, zz + 25);
-      scene.add(sign);
+      // Paved sandstone visitor walkways
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+      const pathNS = new THREE.Mesh(new THREE.BoxGeometry(10, 0.24, 92), pathMat);
+      pathNS.position.set(zx, 0.12, zz); scene.add(pathNS);
+      const pathEW = new THREE.Mesh(new THREE.BoxGeometry(114, 0.24, 10), pathMat);
+      pathEW.position.set(zx, 0.12, zz); scene.add(pathEW);
 
+      // Grand Zoo Entrance Archway
+      const archMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+      [-6.5, 6.5].forEach((px) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 8.5, 1.8), archMat);
+        pillar.position.set(zx + px, 4.25, zz + 44); scene.add(pillar);
+      });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(15, 2.0, 1.2), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      sign.position.set(zx, 8.8, zz + 44); scene.add(sign);
+
+      // 6 Expansive Realistic Habitats with Glass Walls, Hinged Gates, Boulders/Trees & Live Animals
       const enclosures = [
-        { name: 'Lion & Tiger Savanna', ox: -17, oz: -8, species: 'lion' },
-        { name: 'Elephant & Giraffe Reserve', ox: 17, oz: -8, species: 'elephant' },
-        { name: 'Giant Panda Bamboo Grove', ox: -17, oz: 12, species: 'panda' },
-        { name: 'Penguin Ice Pool', ox: 17, oz: 12, species: 'penguin' }
+        { name: 'African Lion Savanna', ox: -32, oz: -24, species: 'lion', ground: 0x854d0e },
+        { name: 'Bengal Tiger Jungle', ox: 32, oz: -24, species: 'tiger', ground: 0x14532d },
+        { name: 'Elephant & Giraffe Plains', ox: -32, oz: 24, species: 'elephant', ground: 0x713f12 },
+        { name: 'Giant Panda Bamboo Reserve', ox: 32, oz: 24, species: 'panda', ground: 0x15803d },
+        { name: 'Grizzly Bear Mountain', ox: 0, oz: -26, species: 'bear', ground: 0x3f6212 },
+        { name: 'Penguin Ice Lagoon', ox: 0, oz: 24, species: 'penguin', ground: 0x38bdf8 }
       ];
 
       enclosures.forEach((enc, idx) => {
         const ex = zx + enc.ox, ez = zz + enc.oz;
-        const fenceMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
-        const glassFence = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.32, roughness: 0.1 });
+        const habGround = new THREE.Mesh(
+          new THREE.BoxGeometry(26, 0.24, 22),
+          new THREE.MeshStandardMaterial({ color: enc.ground, roughness: 0.88 })
+        );
+        habGround.position.set(ex, 0.14, ez); scene.add(habGround);
 
-        const back = new THREE.Mesh(new THREE.BoxGeometry(18, 2.2, 0.3), glassFence);
-        back.position.set(ex, 1.1, ez - 7);
-        scene.add(back);
-        [-9, 9].forEach((sxOff) => {
-          const side = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, 14), glassFence);
-          side.position.set(ex + sxOff, 1.1, ez);
-          scene.add(side);
+        const fenceMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.4 });
+        const glassFence = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.3, roughness: 0.08 });
+        const back = new THREE.Mesh(new THREE.BoxGeometry(26, 2.8, 0.35), glassFence);
+        back.position.set(ex, 1.4, ez - 11); scene.add(back);
+        [-13, 13].forEach((sxOff) => {
+          const side = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.8, 22), glassFence);
+          side.position.set(ex + sxOff, 1.4, ez); scene.add(side);
         });
 
+        // Hinged Accessible Gate
         const gatePivot = new THREE.Group();
-        gatePivot.position.set(ex - 2, 0, ez + 7);
-        const gateMesh = new THREE.Mesh(new THREE.BoxGeometry(4, 2.0, 0.25), fenceMat);
-        gateMesh.position.set(2, 1.0, 0);
-        gatePivot.add(gateMesh);
+        gatePivot.position.set(ex - 2.5, 0, ez + 11);
+        const gateMesh = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 0.3), fenceMat);
+        gateMesh.position.set(2.5, 1.2, 0); gatePivot.add(gateMesh);
         scene.add(gatePivot);
         interactables.push({
           id: `zoo-gate-${idx}`,
           kind: 'door',
           label: `Open ${enc.name} Gate`,
           buildingName: enc.name,
-          position: new THREE.Vector3(ex, 1.0, ez + 7),
-          radius: 4.5,
+          position: new THREE.Vector3(ex, 1.2, ez + 11),
+          radius: 5.0,
           isOpen: false,
           pivot: gatePivot
         });
 
+        // Habitat rock & tree props
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 }));
+        rock.position.set(ex - 7, 1.1, ez - 5); scene.add(rock);
+        createTree(ex + 8, ez - 6, 1.15);
+
+        // Two animated animals per habitat!
         const spec = PET_SPECIES.find((p) => p.id === enc.species) || PET_SPECIES[0];
-        const animalGroup = new THREE.Group();
-        const bMat = new THREE.MeshStandardMaterial({ color: spec.bodyColor, roughness: 0.75 });
-        const aMat = new THREE.MeshStandardMaterial({ color: spec.accentColor, roughness: 0.7 });
-        const [sx, sy, sz] = spec.scale;
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(sx * 1.4, sy * 0.8, sz * 1.4), bMat);
-        torso.position.y = sy * 0.75;
-        animalGroup.add(torso);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(sx, sx, sx), spec.hasMane ? aMat : bMat);
-        head.position.set(0, sy * 1.15, sz * 0.8);
-        animalGroup.add(head);
-        animalGroup.position.set(ex, 0.16, ez);
-        scene.add(animalGroup);
-
-        interactables.push({
-          id: `zoo-animal-${idx}`,
-          kind: 'zoo_animal',
-          label: `Adopt / Pet ${spec.label}`,
-          speciesId: spec.id,
-          speciesLabel: spec.label,
-          position: animalGroup.position,
-          radius: 4.2
-        });
-
-        activeWorldAnimators.push((dt, now) => {
-          const t = now * 0.001 + idx;
-          animalGroup.position.x = ex + Math.sin(t) * 4.5;
-          animalGroup.position.z = ez + Math.cos(t * 0.8) * 3.5;
-          animalGroup.rotation.y = Math.atan2(Math.cos(t) * 4.5, -Math.sin(t * 0.8) * 3.5);
-        });
+        for (let aIdx = 0; aIdx < 2; aIdx++) {
+          const ag = new THREE.Group();
+          const bMat = new THREE.MeshStandardMaterial({ color: spec.bodyColor, roughness: 0.78 });
+          const aMat = new THREE.MeshStandardMaterial({ color: spec.accentColor, roughness: 0.72 });
+          const [sx, sy, sz] = spec.scale;
+          const sc = aIdx === 0 ? 1.65 : 1.25;
+          const torso = new THREE.Mesh(new THREE.BoxGeometry(sx * sc, sy * 0.75 * sc, sz * sc), bMat);
+          torso.position.y = sy * 0.65 * sc; torso.castShadow = true; ag.add(torso);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.85 * sc, sx * 0.85 * sc, sx * 0.9 * sc), spec.hasMane ? aMat : bMat);
+          head.position.set(0, sy * 1.0 * sc, sz * 0.65 * sc); ag.add(head);
+          ag.position.set(ex + (aIdx === 0 ? -3 : 3), 0.22, ez + (aIdx === 0 ? -2 : 2));
+          scene.add(ag);
+          interactables.push({
+            id: `zoo-animal-${idx}-${aIdx}`,
+            kind: 'zoo_animal',
+            label: `Pet / Adopt ${spec.label}`,
+            speciesId: spec.id,
+            speciesLabel: spec.label,
+            position: ag.position,
+            radius: 4.5
+          });
+          activeWorldAnimators.push((dt, now) => {
+            const t = now * 0.0008 + idx + aIdx * 2.4;
+            ag.position.x = ex + Math.sin(t) * 6.5;
+            ag.position.z = ez + Math.cos(t * 0.75) * 5.2;
+            ag.rotation.y = Math.atan2(Math.cos(t) * 6.5, -Math.sin(t * 0.75) * 5.2);
+          });
+        }
       });
 
-      createTree(zx - 28, zz + 18, 1.3);
-      createTree(zx + 28, zz + 18, 1.3);
+      [[-52, 34], [52, 34], [-52, -34], [52, -34]].forEach(([tx, tz]) => createTree(zx + tx, zz + tz, 1.5));
     })();
 
     // THEME PARK: DISNEY-SIZED MAGIC KINGDOM (148 x 148 sprawling park, x: -155, z: 155)
@@ -2341,9 +2389,13 @@
       { id: 'plaza', name: 'Central Plaza & Jedi Pedestal', icon: '⚔️', desc: 'Coruscant skyline, lightsabers, droids, aliens & towers', x: 0, z: 18 },
       { id: 'football', name: 'Full-Size Football Stadium', icon: '🏈', desc: '120-yd field, multi-tier bowl, live 7v7 & footballs', x: -108, z: 0 },
       { id: 'arena', name: 'Pro Hoops & Soccer Arena', icon: '🏀', desc: 'Full arena bowl, jumbotron, live game & basketballs', x: 112, z: 0 },
-      { id: 'zoo', name: 'Blockhaven Wildlife Zoo', icon: '🦁', desc: 'Accessible animal enclosures, gates & pet adoption', x: 0, z: -70 },
+      { id: 'zoo', name: 'Wildlife Sanctuary Zoo', icon: '🦁', desc: '6 huge habitats, gates & live animals', x: 0, z: -84 },
       { id: 'themepark', name: 'Disney-Sized Magic Kingdom', icon: '🏰', desc: 'Main Street, Castle & moat, Ferris Wheel, Coaster & Carousel', x: -118, z: 195 },
-      { id: 'harbor', name: 'Harbor & Speedboat Dock', icon: '🚤', desc: 'Open water, swimming & Hydro-Boat', x: 46, z: 66 }
+      { id: 'harbor', name: 'Harbor & Speedboat Dock', icon: '🚤', desc: 'Open ocean, swimming & Hydro-Boat', x: 46, z: 66 },
+      { id: 'shops', name: 'Main Street Business Strip', icon: '🛍️', desc: '5 interactive stores with products you can buy & use', x: -15, z: 54 },
+      { id: 'emergency', name: 'Police / Fire / Hospital HQ', icon: '🚨', desc: 'Cruiser, Fire Engine, Ambulance & interactive crews', x: 42, z: -56 },
+      { id: 'countryside', name: 'Pine Forest & Mountain Trail', icon: '🌲', desc: 'Leave the city! Drive scenic outer highways', x: -340, z: -320 },
+      { id: 'desert', name: 'Red Rock Desert Outpost', icon: '🏜️', desc: 'Wide open outer highway canyon & dunes', x: 340, z: -340 }
     ];
 
 
@@ -3087,6 +3139,10 @@
           if (nearest.animalMesh) nearest.animalMesh.userData.hop = 1.0;
           sfx.pickup();
           showToast(`${nearest.speciesLabel} is happy & following you!`);
+          return;
+        }
+        if (nearest.kind === 'business') {
+          openShopModal(nearest.bizRef);
           return;
         }
         if (nearest.kind === 'pedestrian') {
@@ -4206,6 +4262,321 @@
       showToast(sprintToggled ? 'Sprint ON' : 'Sprint OFF');
     });
 
+
+    // =========================================================================
+    // 14E. OUTER WORLD REGIONS, EMERGENCY SERVICES (POLICE/FIRE/EMT) & SHOPS
+    // =========================================================================
+    let walletCredits = 500;
+    const emergencyLights = []; // { redMesh, blueMesh, phase }
+
+    // 1. OUTER WORLD: Pine Forest, Mountain Range & Desert Outpost beyond city!
+    (function buildOuterWorld() {
+      // Distant Mountain Peaks framing the horizon
+      const mtnMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.94 });
+      const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 });
+      const peaks = [
+        [-480, -480, 95, 165], [-320, -540, 80, 140], [0, -560, 110, 185],
+        [420, -520, 95, 155], [560, -280, 85, 130], [-560, 180, 90, 145],
+        [-520, 480, 100, 160], [520, 460, 85, 125]
+      ];
+      peaks.forEach(([mx, mz, mr, mh]) => {
+        const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), mtnMat);
+        m.position.set(mx, mh / 2 - 2, mz);
+        scene.add(m);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.34, mh * 0.32, 7), snowCapMat);
+        cap.position.set(mx, mh * 0.84, mz);
+        scene.add(cap);
+      });
+
+      // Pine Forest Zone (North-West outer countryside)
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.92 });
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.88 });
+      for (let i = 0; i < 42; i++) {
+        const tx = -240 - Math.random() * 240;
+        const tz = -180 - Math.random() * 280;
+        const sc = 1.4 + Math.random() * 1.4;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * sc, 0.45 * sc, 3.2 * sc, 6), trunkMat);
+        tr.position.set(tx, 1.6 * sc, tz); scene.add(tr);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4 * sc, 7.5 * sc, 7), pineMat);
+        cone.position.set(tx, 5.8 * sc, tz); scene.add(cone);
+      }
+
+      // Red Rock Desert Canyon & Outpost (North-East outer highway)
+      const desertMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.94 });
+      const mesa = new THREE.Mesh(new THREE.BoxGeometry(85, 32, 65), desertMat);
+      mesa.position.set(390, 16, -390); scene.add(mesa);
+      for (let i = 0; i < 12; i++) {
+        const rx = 280 + Math.random() * 200;
+        const rz = -280 - Math.random() * 180;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(4 + Math.random() * 5, 0), desertMat);
+        rock.position.set(rx, 2.2, rz); scene.add(rock);
+      }
+
+      // Scenic Roadside Lamp Posts extending out along the 4 highway exits
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+      [-450, -350, -250, 250, 350, 450].forEach((d) => {
+        [[11, d], [-11, d], [d, 11], [d, -11]].forEach(([lx, lz]) => {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 7, 6), postMat);
+          p.position.set(lx, 3.5, lz); scene.add(p);
+          const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.4), lampMat);
+          l.position.set(lx, 7, lz); scene.add(l);
+        });
+      });
+    })();
+
+    // 2. EMERGENCY SERVICES: POLICE, FIREFIGHTERS & EMT + VEHICLES + HQ
+    function spawnEmergencyVehicle(type, x, z, rotY) {
+      const cfg = {
+        police: { name: 'Police Interceptor', color: 0x0f172a, accent: 0xf8fafc, w: 2.15, h: 1.4, l: 4.85, topSpeed: 64 },
+        fire: { name: 'Ladder Fire Engine', color: 0xdc2626, accent: 0xf8fafc, w: 2.6, h: 2.6, l: 7.4, topSpeed: 46 },
+        emt: { name: 'EMT Ambulance', color: 0xf8fafc, accent: 0xef4444, w: 2.45, h: 2.35, l: 5.9, topSpeed: 50 }
+      }[type];
+
+      const root = new THREE.Group();
+      const bodyMat = createCarPaintMaterial(cfg.color, false);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, cfg.h * 0.65, cfg.l), bodyMat);
+      body.position.y = 0.5 + cfg.h * 0.32; body.castShadow = true; root.add(body);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.04, 0.28, cfg.l * 0.92), new THREE.MeshBasicMaterial({ color: cfg.accent }));
+      stripe.position.y = 0.95; root.add(stripe);
+
+      // Flashing Red / Blue Emergency Lightbar
+      const redBar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.32), new THREE.MeshBasicMaterial({ color: 0xff1744 }));
+      redBar.position.set(-0.42, 0.5 + cfg.h * 0.68 + 0.14, cfg.l * 0.18); root.add(redBar);
+      const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.32), new THREE.MeshBasicMaterial({ color: type === 'emt' ? 0xf8fafc : 0x2563eb }));
+      blueBar.position.set(0.42, 0.5 + cfg.h * 0.68 + 0.14, cfg.l * 0.18); root.add(blueBar);
+      emergencyLights.push({ redMesh: redBar, blueMesh: blueBar, phase: Math.random() * 10 });
+
+      if (type === 'fire') {
+        const lad = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.22, 5.2), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85 }));
+        lad.position.set(0, 0.5 + cfg.h * 0.72 + 0.15, -0.4); root.add(lad);
+      }
+
+      const wGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 14); wGeo.rotateZ(Math.PI / 2);
+      const tMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+      [cfg.l * 0.33, -cfg.l * 0.33].forEach((zo) => {
+        [-1, 1].forEach((s) => {
+          const w = new THREE.Mesh(wGeo, tMat);
+          w.position.set(s * (cfg.w / 2 + 0.02), 0.46, zo); root.add(w);
+        });
+      });
+
+      root.position.set(x, 0.05, z);
+      root.rotation.y = rotY;
+      scene.add(root);
+
+      const vObj = {
+        id: `emg-${type}-${x}`,
+        kind: 'vehicle',
+        spec: { id: type, name: cfg.name, vehicleClass: type, topSpeed: cfg.topSpeed, acceleration: 26, handling: 2.8 },
+        mesh: root,
+        speed: 0
+      };
+      activeVehicles.push(vObj);
+      interactables.push({
+        id: vObj.id,
+        kind: 'vehicle',
+        label: `Drive ${cfg.name}`,
+        position: root.position,
+        radius: 5.5,
+        vehicleRef: vObj
+      });
+    }
+
+    function spawnResponder(role, x, z) {
+      const cfg = {
+        police: { name: 'Officer Miller', color: 0x1e3a8a, hat: 0x0f172a, lines: ['Keeping Blockhaven safe!', 'Hop in the cruiser if you need backup.', 'Watch your speed on the highway!'] },
+        fire: { name: 'Capt. Vega', color: 0xdc2626, hat: 0xfacc15, lines: ['Fire Station #1 standing by!', 'Hydrants are pressurized for volcano mode.', 'Engine is fueled and ready to roll!'] },
+        emt: { name: 'Paramedic Sam', color: 0xe2e8f0, hat: 0x0284c7, lines: ['EMT squad on duty!', 'Stay hydrated near the desert canyon.', 'Ambulance is stocked with medkits.'] }
+      }[role];
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.36), new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.5 }));
+      body.position.y = 1.22; body.castShadow = true; g.add(body);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 }));
+      head.position.y = 1.85; g.add(head);
+      const hat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.5), new THREE.MeshStandardMaterial({ color: cfg.hat, roughness: 0.4 }));
+      hat.position.y = 2.12; g.add(hat);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+      [-0.15, 0.15].forEach((lx) => {
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.8, 0.26), legMat);
+        l.position.set(lx, 0.4, 0); g.add(l);
+      });
+      g.position.set(x, 0.1, z);
+      scene.add(g);
+      interactables.push({
+        id: `resp-${role}-${x}`,
+        kind: 'pedestrian',
+        label: `Talk to ${cfg.name}`,
+        position: g.position,
+        radius: 3.6,
+        npcRef: { name: cfg.name, lines: cfg.lines, waveTimer: 0, armR: { rotation: { x: 0, z: 0 } }, group: g }
+      });
+    }
+
+    // Build Accessible Emergency HQ (Police / Fire / Hospital)
+    createAccessibleBuilding({
+      id: 'emergency_hq',
+      name: 'Blockhaven Emergency HQ',
+      x: 42, z: -76, width: 24, depth: 18, accentHex: 0xef4444,
+      floors: [
+        { label: 'G · Fire & Police Bay' },
+        { label: '2 · Dispatch & Command' },
+        { label: '3 · Medical ER Wing' },
+        { label: 'R · Med-Evac Helipad' }
+      ]
+    });
+    spawnEmergencyVehicle('police', 34, -56, 0);
+    spawnEmergencyVehicle('fire', 42, -55, 0);
+    spawnEmergencyVehicle('emt', 50, -56, 0);
+    spawnResponder('police', 30, -56);
+    spawnResponder('fire', 38, -54);
+    spawnResponder('emt', 54, -56);
+
+    // 3. INTERACTIVE BUSINESSES WITH REAL PRODUCTS (Main Street Strip)
+    const BUSINESSES = [
+      {
+        id: 'shop_cafe', name: 'Coruscant Cafe & Bakery', color: 0xf59e0b, x: -18, z: 48,
+        products: [
+          { name: 'Cyber Espresso', price: 8, type: 'boost', desc: 'Instant turbo speed boost!' },
+          { name: 'Glazed Donut', price: 5, type: 'boost', desc: 'Quick energy snack' },
+          { name: 'Iced Cold Brew', price: 7, type: 'boost', desc: 'Refreshing speed surge' }
+        ]
+      },
+      {
+        id: 'shop_motors', name: 'Apex Motors Showroom', color: 0x06b6d4, x: -18, z: 62,
+        products: [
+          { name: 'Apex V12 Hypercar', price: 150, type: 'vehicle', specId: 'apex_v12_hyper', desc: 'Spawn & drive exotic V12' },
+          { name: 'Baja TRX 4x4', price: 95, type: 'vehicle', specId: 'baja_trx_4x4', desc: 'Off-road lifted truck' },
+          { name: 'Hover Sky-Speeder', price: 180, type: 'vehicle', specId: 'sky_speeder', desc: 'Anti-grav street speeder' }
+        ]
+      },
+      {
+        id: 'shop_tech', name: 'Tech & Droid Emporium', color: 0xa855f7, x: 18, z: 48,
+        products: [
+          { name: 'Blue Lightsaber', price: 120, type: 'saber', saberColor: 0x00e5ff, desc: 'Grabbable, glowing, slashes & throws!' },
+          { name: 'Green Lightsaber', price: 120, type: 'saber', saberColor: 0x22c55e, desc: 'Classic Jedi emerald blade' },
+          { name: 'Energy Cell', price: 25, type: 'boost', desc: 'High-output sprint pack' }
+        ]
+      },
+      {
+        id: 'shop_sports', name: 'Pro Sports Gear Shop', color: 0x22c55e, x: 18, z: 62,
+        products: [
+          { name: 'Pro Football', price: 20, type: 'ball', color: 0xb45309, desc: 'Throw on the field or street' },
+          { name: 'Cyber Basketball', price: 20, type: 'ball', color: 0xf97316, desc: 'Shoot hoops at the arena' }
+        ]
+      },
+      {
+        id: 'shop_burger', name: 'Galactic Burger & Pizza', color: 0xef4444, x: -18, z: 76,
+        products: [
+          { name: 'Galactic Burger', price: 12, type: 'boost', desc: 'Fresh off the grill!' },
+          { name: 'Pepperoni Slice', price: 6, type: 'boost', desc: 'Cheesy speed fuel' },
+          { name: 'Vanilla Shake', price: 9, type: 'boost', desc: 'Cool twilight treat' }
+        ]
+      }
+    ];
+
+    function openShopModal(biz) {
+      document.getElementById('shop-title').textContent = biz.name;
+      document.getElementById('shop-credits').textContent = `Wallet: $${walletCredits}`;
+      const list = document.getElementById('shop-items-list');
+      list.innerHTML = '';
+      biz.products.forEach((prod) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3';
+        row.innerHTML = `
+          <div>
+            <div class="text-sm font-extrabold text-white">${prod.name}</div>
+            <div class="text-[11px] text-slate-400">${prod.desc}</div>
+          </div>
+        `;
+        const buyBtn = document.createElement('button');
+        buyBtn.type = 'button';
+        buyBtn.className = 'shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 active:scale-95';
+        buyBtn.textContent = `Buy $${prod.price}`;
+        buyBtn.addEventListener('click', () => {
+          if (walletCredits < prod.price) {
+            showToast('Not enough credits!', 'rose');
+            return;
+          }
+          walletCredits -= prod.price;
+          document.getElementById('shop-credits').textContent = `Wallet: $${walletCredits}`;
+          sfx.pickup();
+
+          if (prod.type === 'boost') {
+            speedBoostTimer = 8.0;
+            showToast(`Enjoy your ${prod.name}! Turbo Boost ON`);
+          } else if (prod.type === 'vehicle') {
+            const v = spawnVehicle(prod.specId, playerGroup.position.x + 5, 0.1, playerGroup.position.z, playerGroup.rotation.y);
+            playerState.inVehicle = v;
+            playerGroup.visible = false;
+            document.getElementById('modal-shop').classList.add('hidden');
+            document.getElementById('modal-shop').classList.remove('flex');
+            showToast(`Bought & driving ${prod.name}!`);
+          } else if (prod.type === 'saber') {
+            const g = new THREE.Group();
+            g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.52, 10), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9 })));
+            const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 1.85, 10), new THREE.MeshBasicMaterial({ color: prod.saberColor }));
+            bl.position.y = 1.15; g.add(bl);
+            g.userData = { blade: bl, ignited: true, saberColor: prod.saberColor };
+            g.position.set(playerGroup.position.x, playerGroup.position.y + 1.0, playerGroup.position.z + 1.4);
+            scene.add(g);
+            interactables.push({ id: `buy-saber-${Date.now()}`, kind: 'pickup', label: `Grab ${prod.name}`, itemName: prod.name, itemType: 'saber', position: g.position.clone(), radius: 3.8, mesh: g, isThrowable: true });
+            showToast(`Purchased ${prod.name}! Dropped right in front of you.`);
+          } else if (prod.type === 'ball') {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), new THREE.MeshStandardMaterial({ color: prod.color, roughness: 0.5 }));
+            b.position.set(playerGroup.position.x, playerGroup.position.y + 0.7, playerGroup.position.z + 1.5);
+            scene.add(b);
+            interactables.push({ id: `buy-ball-${Date.now()}`, kind: 'pickup', label: `Grab ${prod.name}`, itemName: prod.name, itemType: 'ball', position: b.position.clone(), radius: 3.8, mesh: b, isThrowable: true });
+            showToast(`Purchased ${prod.name}! Press E to grab & G to throw.`);
+          }
+        });
+        row.appendChild(buyBtn);
+        list.appendChild(row);
+      });
+      document.getElementById('modal-shop').classList.remove('hidden');
+      document.getElementById('modal-shop').classList.add('flex');
+    }
+
+    document.getElementById('close-shop').addEventListener('click', () => {
+      document.getElementById('modal-shop').classList.add('hidden');
+      document.getElementById('modal-shop').classList.remove('flex');
+    });
+
+    BUSINESSES.forEach((biz) => {
+      const store = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 5.2, 8.5),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.38 })
+      );
+      store.position.set(biz.x, 2.6, biz.z); store.castShadow = true; scene.add(store);
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(10.6, 0.55, 2.4),
+        new THREE.MeshBasicMaterial({ color: biz.color })
+      );
+      const faceDir = biz.x < 0 ? 1 : -1;
+      awning.position.set(biz.x + faceDir * 4.6, 3.6, biz.z);
+      awning.rotation.y = Math.PI / 2;
+      scene.add(awning);
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.16, 3.0), new THREE.MeshBasicMaterial({ color: biz.color }));
+      pad.position.set(biz.x + faceDir * 6.0, 0.16, biz.z);
+      scene.add(pad);
+      interactables.push({
+        id: biz.id,
+        kind: 'business',
+        label: `Shop ${biz.name}`,
+        bizRef: biz,
+        position: new THREE.Vector3(biz.x + faceDir * 6.0, 1.2, biz.z),
+        radius: 4.5
+      });
+    });
+
+    function updateEmergencyLights(now) {
+      emergencyLights.forEach((l) => {
+        const flash = Math.sin(now * 0.015 + l.phase) > 0;
+        l.redMesh.visible = flash;
+        l.blueMesh.visible = !flash;
+      });
+    }
+
     // =========================================================================
     // 15. MAIN GAME LOOP
     // =========================================================================
@@ -4235,8 +4606,10 @@
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // 1. Update Coruscant Speeder Traffic & Active World Animators (Stadiums, Zoo, Theme Park)
+      // 1. Update Coruscant Speeder Traffic, Water Shimmer & Active World Animators
       updateCoruscantTraffic(trafficSystem, dt);
+      harborWater.position.y = 0.18 + Math.sin(now * 0.0022) * 0.035;
+      fountainWater.position.y = 0.52 + Math.sin(now * 0.004) * 0.02;
       for (let i = 0; i < activeWorldAnimators.length; i++) {
         activeWorldAnimators[i](dt, now);
       }
@@ -4293,8 +4666,8 @@
 
         const fwdX = Math.sin(v.mesh.rotation.y);
         const fwdZ = Math.cos(v.mesh.rotation.y);
-        v.mesh.position.x = THREE.MathUtils.clamp(v.mesh.position.x + fwdX * v.speed * dt, -220, 220);
-        v.mesh.position.z = THREE.MathUtils.clamp(v.mesh.position.z + fwdZ * v.speed * dt, -220, 220);
+        v.mesh.position.x = THREE.MathUtils.clamp(v.mesh.position.x + fwdX * v.speed * dt, -620, 620);
+        v.mesh.position.z = THREE.MathUtils.clamp(v.mesh.position.z + fwdZ * v.speed * dt, -620, 620);
 
         if (v.kind === 'ride') {
           v.mesh.position.y = 1.4 + Math.sin(now * 0.004) * 0.25;
@@ -4316,8 +4689,8 @@
           // Forward is (-sinY, -cosY) relative to camera look
           const dx = (-sinY * nf + cosY * nr) * speed * dt;
           const dz = (-cosY * nf - sinY * nr) * speed * dt;
-          playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + dx, -220, 220);
-          playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + dz, -220, 220);
+          playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + dx, -620, 620);
+          playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z + dz, -620, 620);
           playerGroup.rotation.y = Math.atan2(dx, dz);
           playerState.walkPhase += dt * 12 * sprint;
           pLegL.rotation.x = Math.sin(playerState.walkPhase) * 0.65;
@@ -4431,6 +4804,7 @@
       updateDisasters(dt, now);
       updateLivingCity(dt, now);
       updateSciFiEntities(dt);
+      updateEmergencyLights(now);
       if (speedBoostTimer > 0) speedBoostTimer = Math.max(0, speedBoostTimer - dt);
 
       // 6. Build Mode Wireframe Preview
@@ -4472,6 +4846,7 @@
           : nearest.kind === 'pickup' ? 'Grab'
           : nearest.kind === 'zoo_animal' || nearest.kind === 'ground_animal' ? 'Pet'
           : nearest.kind === 'pedestrian' ? 'Talk'
+          : nearest.kind === 'business' ? 'Shop'
           : 'Use';
         lblInteract.textContent = window.innerWidth < 640 ? shortLbl : nearest.label;
       } else if (playerState.heldItem) {
